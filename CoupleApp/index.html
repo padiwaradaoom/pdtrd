@@ -9,17 +9,8 @@
 <meta name="theme-color" content="#f4f4f5">
 <title>PDTRD</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<script>
-// ไอคอนหน้าจอโฮม: วาดอีโมจิแครอทบนพื้นขาวตอนเปิดหน้า (ไม่ต้องมีไฟล์รูปแยก)
-(function () {
-  var c = document.createElement("canvas"); c.width = c.height = 180;
-  var x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, 180, 180);
-  x.font = '120px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
-  x.textAlign = "center"; x.textBaseline = "middle"; x.fillText("🥕", 90, 98);
-  var u = c.toDataURL("image/png");
-  [["apple-touch-icon"], ["icon"]].forEach(function (r) { var l = document.createElement("link"); l.rel = r[0]; l.href = u; document.head.appendChild(l); });
-})();
-</script>
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
 <style>
 *{box-sizing:border-box}
 html,body{margin:0;height:100%}
