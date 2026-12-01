@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ใกล้กัน">
+<meta name="theme-color" content="#f4f4f5">
+<title>ใกล้กัน 💞</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font-family:-apple-system,"Sukhumvit Set","Noto Sans Thai",sans-serif;background:#f4f4f5;color:#1f1f22;-webkit-text-size-adjust:100%}
+#app{display:flex;flex-direction:column;height:100dvh;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+header{text-align:center;padding:10px 12px 4px}
+.dist{font-size:15px}.dist b{font-size:34px;color:#1f1f22}
+.sub{font-size:12px;color:#8a8a90}
+.people{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:6px 10px}
+.card{background:#fff;border-radius:16px;padding:10px;box-shadow:0 1px 3px #0000000f;font-size:13px;line-height:1.5;min-height:92px}
+.who{font-weight:600;font-size:15px}
+.muted{color:#8a8a90;font-size:11px}
+#me{cursor:pointer}
+#map{height:28vh;margin:4px 10px;border-radius:16px;z-index:0}
+.pin{font-size:26px;line-height:34px;text-align:center;filter:drop-shadow(0 2px 2px #0003)}
+#chat{flex:1;display:flex;flex-direction:column;min-height:0;margin:6px 10px 8px;background:#fff;border-radius:16px;overflow:hidden}
+#msgs{flex:1;overflow-y:auto;padding:10px;display:flex;flex-direction:column;gap:6px}
+.msg{max-width:78%;padding:7px 11px;border-radius:16px;font-size:14px;word-wrap:break-word}
+.sys{align-self:center;font-size:11px;color:#8a8a90;background:#f4f4f5;border-radius:10px;padding:3px 10px}
+.msg small{display:block;font-size:10px;opacity:.6;margin-top:2px}
+.mine{align-self:flex-end;background:#1f1f22;color:#fff;border-bottom-right-radius:4px}
+.theirs{align-self:flex-start;background:#ececee;border-bottom-left-radius:4px}
+form#send{display:flex;gap:6px;padding:8px;border-top:1px solid #ececee}
+#send input{flex:1;border:1px solid #dcdce0;border-radius:20px;padding:8px 12px;font-size:16px;outline:none}
+button{border:0;border-radius:20px;background:#1f1f22;color:#fff;font-size:15px;padding:8px 14px;font-family:inherit}
+#heart{background:#ececee;padding:8px 10px}
+#note{background:#ececee;font-size:12px;padding:6px 12px;text-align:center}
+#login{max-width:340px;margin:18vh auto 0;padding:0 20px;display:flex;flex-direction:column;gap:10px;text-align:center}
+#login input{border:1px solid #dcdce0;border-radius:12px;padding:11px;font-size:16px}
+#login details{display:flex;flex-direction:column;gap:8px}
+#login summary{color:#8a8a90;font-size:13px;cursor:pointer}
+#login details[open]{display:flex}
+#lerr{color:#d33;font-size:13px;min-height:1em}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<p id="boot" style="text-align:center;margin-top:40vh;color:#8a8a90">กำลังโหลด…</p>
+<form id="login" hidden>
+  <h1>ใกล้กัน 💞</h1>
+  <input id="em" type="email" placeholder="อีเมล" autocomplete="username" required>
+  <input id="pw" type="password" placeholder="รหัสผ่าน (6 ตัวขึ้นไป)" autocomplete="current-password" required>
+  <button id="signin">เข้าสู่ระบบ</button>
+  <details><summary>ใช้ครั้งแรก? สมัครที่นี่</summary>
+    <input id="nm" placeholder="ชื่อเล่น" maxlength="20">
+    <input id="emo" placeholder="อีโมจิประจำตัว เช่น 🐰">
+    <button id="signup">สมัคร</button>
+  </details>
+  <p id="lerr"></p>
+</form>
+
+<div id="app" hidden>
+  <div id="note" hidden></div>
+  <header>
+    <div class="dist"><b id="km">–</b> km apart</div>
+    <div class="sub">straight-line distance</div>
+  </header>
+  <section class="people"><div class="card" id="me"></div><div class="card" id="you"></div></section>
+  <div id="map"></div>
+  <section id="chat">
+    <div id="msgs"></div>
+    <form id="send"><button type="button" id="heart">💗</button><input id="txt" placeholder="พิมพ์ข้อความ..." maxlength="300" autocomplete="off"><button>ส่ง</button></form>
+  </section>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script type="module">
+// ===== วางค่าจาก Firebase ตรงนี้ (ถ้ายังเป็น PASTE จะเปิดเป็นโหมดตัวอย่าง) =====
+const cfg = {
+  apiKey: "AIzaSyCLaILMpR1gzG12MvU9ZBQz46P_FiLCd0w",
+  authDomain: "pdtrd-app.firebaseapp.com",
+  projectId: "pdtrd-app",
+  appId: "1:425148326137:web:c1fe2aed90bc1ba5a2c228"
+};
+// ==========================================================================
+
+const DEMO = cfg.apiKey.startsWith("PASTE");
+const $ = s => document.querySelector(s);
+const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
+const S = { me: null, users: {}, msgs: [], wx: {}, fit: "" };
+let api = null;
+
+const pad = n => String(n).padStart(2, "0");
+const ms = t => t == null ? Date.now() : (t.toMillis ? t.toMillis() : t);
+const hm = d => pad(d.getHours()) + ":" + pad(d.getMinutes());
+const ago = t => { if (!t) return "ยังไม่มีตำแหน่ง"; const m = Math.round((Date.now() - ms(t)) / 6e4);
+  return "อัปเดต " + (m < 1 ? "เมื่อสักครู่" : m < 60 ? m + " นาทีที่แล้ว" : m < 1440 ? Math.round(m / 60) + " ชม.ที่แล้ว" : Math.round(m / 1440) + " วันที่แล้ว"); };
+const dist = (a, b) => { const r = x => x * Math.PI / 180, dA = r(b.lat - a.lat), dO = r(b.lng - a.lng);
+  const h = Math.sin(dA / 2) ** 2 + Math.cos(r(a.lat)) * Math.cos(r(b.lat)) * Math.sin(dO / 2) ** 2; return 12742 * Math.asin(Math.sqrt(h)); };
+const wxIcon = c => c == 0 ? "☀️" : c <= 3 ? "⛅" : c <= 48 ? "🌫️" : c <= 67 ? "🌧️" : c <= 77 ? "❄️" : c <= 82 ? "🌦️" : c <= 86 ? "🌨️" : "⛈️";
+const note = t => { $("#note").textContent = t; $("#note").hidden = !t; };
+const show = id => { $("#boot").hidden = true; $("#login").hidden = id !== "login"; $("#app").hidden = id !== "app"; if (map) setTimeout(() => map.invalidateSize(), 50); };
+
+async function getWx(uid, u) {
+  if (DEMO || u.lat == null) return;
+  const key = u.lat.toFixed(1) + "," + u.lng.toFixed(1), w = S.wx[uid];
+  if (w && w.key === key && Date.now() - w.at < 9e5) return;
+  S.wx[uid] = { ...(w || {}), key, at: Date.now() };
+  try {
+    const j = await (await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${u.lat}&longitude=${u.lng}&current=temperature_2m,weather_code&timezone=auto`)).json();
+    S.wx[uid] = { key, at: Date.now(), t: Math.round(j.current.temperature_2m), code: j.current.weather_code, off: j.utc_offset_seconds };
+    render();
+  } catch (e) {}
+}
+
+function card(box, u, uid, isMe) {
+  box.replaceChildren();
+  if (!u) { box.append(el("div", "who", "💭"), el("div", "muted", "รออีกคนเข้าแอป")); return; }
+  const w = S.wx[uid] || {};
+  let t = "🕒 ";
+  if (w.off != null) { const d = new Date(Date.now() + w.off * 1000); t += pad(d.getUTCHours()) + ":" + pad(d.getUTCMinutes()); }
+  else t += isMe ? hm(new Date()) : "–";
+  if (w.t != null) t += "  " + wxIcon(w.code) + " " + w.t + "°C";
+  box.append(el("div", "who", (u.emoji || "💗") + " " + (u.name || "?")), el("div", "", "📍 " + (u.city || "–")),
+    el("div", "", t), el("div", "muted", ago(u.at) + (isMe ? " · แตะเพื่อแก้ชื่อ" : "")));
+}
+
+let map, marks = {}, line;
+function drawMap(list) {
+  if (!window.L) return;
+  if (!map) {
+    map = L.map("map", { zoomControl: false }).setView([20, 105], 3);
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+      { attribution: "© OpenStreetMap", maxZoom: 18 }).addTo(map);
+    setTimeout(() => map.invalidateSize(), 50);
+  }
+  const pts = [];
+  for (const [uid, u] of list) {
+    if (u.lat == null) continue;
+    const ll = [u.lat, u.lng], icon = L.divIcon({ html: el("div", "pin", u.emoji || "💗"), className: "", iconSize: [34, 34] });
+    pts.push(ll);
+    marks[uid] ? marks[uid].setLatLng(ll).setIcon(icon) : (marks[uid] = L.marker(ll, { icon }).addTo(map));
+  }
+  if (line) line.remove();
+  line = pts.length === 2 ? L.polyline(pts, { color: "#555", dashArray: "6 8", weight: 3 }).addTo(map) : null;
+  const key = pts.map(p => p.map(x => x.toFixed(2))).join("|");
+  if (key && key !== S.fit) { S.fit = key; pts.length > 1 ? map.fitBounds(pts, { padding: [40, 40] }) : map.setView(pts[0], 11); }
+}
+
+function render() {
+  if (!S.me) return;
+  const me = S.users[S.me], oid = Object.keys(S.users).find(k => k !== S.me), you = oid && S.users[oid];
+  card($("#me"), me, S.me, true); card($("#you"), you, oid, false);
+  $("#km").textContent = me?.lat != null && you?.lat != null ? Math.round(dist(me, you)).toLocaleString() : "–";
+  drawMap([[S.me, me], [oid, you]].filter(x => x[1]));
+  for (const [k, u] of Object.entries(S.users)) getWx(k, u);
+}
+
+function renderMsgs() {
+  const box = $("#msgs");
+  box.replaceChildren(...S.msgs.map(m => {
+    if (m.kind === "move") {
+      const u = S.users[m.uid] || {};
+      return el("div", "sys", (u.emoji ? u.emoji + " " : "") + m.text + " · " + (m.at ? hm(new Date(ms(m.at))) : "…"));
+    }
+    const b = el("div", "msg " + (m.uid === S.me ? "mine" : "theirs"));
+    b.append(el("span", "", m.text), el("small", "", m.at ? hm(new Date(ms(m.at))) : "…"));
+    return b;
+  }));
+  box.scrollTop = box.scrollHeight;
+}
+
+let lastGeo = null;
+function locate() {
+  if (DEMO || !api || !navigator.geolocation) return;
+  navigator.geolocation.getCurrentPosition(async p => {
+    const d = { lat: +p.coords.latitude.toFixed(5), lng: +p.coords.longitude.toFixed(5) };
+    if (!lastGeo || dist(lastGeo, d) > 1) {
+      try {
+        const j = await (await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${d.lat}&longitude=${d.lng}&localityLanguage=th`)).json();
+        d.city = j.city || j.locality || j.principalSubdivision || j.countryName || "";
+        lastGeo = { lat: d.lat, lng: d.lng };
+      } catch (e) {}
+    }
+    const prev = S.users[S.me] || {};
+    api.saveMe(d);
+    // ครั้งแรก หรือเปลี่ยนเมือง (และขยับเกิน 5 กม. กันเด้งตามขอบเมือง) → โพสต์บอกในแชทเอง
+    const first = !prev.city, moved = prev.city && d.city !== prev.city && prev.lat != null && dist(prev, d) > 5;
+    if (d.city && (first || moved)) api.send("📍 Now in " + d.city, "move");
+    if ($("#note").textContent.startsWith("เปิดสิทธิ์")) note("");
+  }, () => note("เปิดสิทธิ์ตำแหน่งให้แอปก่อนนะ: Settings → Privacy & Security → Location Services → Safari Websites → While Using"),
+  { enableHighAccuracy: true, timeout: 20000, maximumAge: 60000 });
+}
+
+$("#send").onsubmit = e => { e.preventDefault(); const t = $("#txt").value.trim(); if (!t || !api) return; api.send(t); $("#txt").value = ""; };
+$("#heart").onclick = () => api && api.send("💗");
+$("#me").onclick = () => {
+  if (!api) return;
+  const u = S.users[S.me] || {}, n = prompt("ชื่อเล่น", u.name || ""); if (n == null) return;
+  const e = prompt("อีโมจิประจำตัว", u.emoji || "💗");
+  api.rename({ name: n.trim().slice(0, 20) || u.name || "เรา", emoji: [...(e || "💗").trim()].slice(0, 2).join("") || "💗" });
+};
+document.addEventListener("visibilitychange", () => { if (!document.hidden) { locate(); render(); } });
+setInterval(render, 30000);
+setInterval(() => { if (!document.hidden) locate(); }, 120000);
+
+const thErr = c => ({ "auth/invalid-credential": "อีเมลหรือรหัสผ่านไม่ถูก", "auth/wrong-password": "อีเมลหรือรหัสผ่านไม่ถูก",
+  "auth/user-not-found": "ยังไม่มีบัญชีนี้ กดสมัครก่อนนะ", "auth/email-already-in-use": "อีเมลนี้สมัครแล้ว กดเข้าสู่ระบบแทน",
+  "auth/weak-password": "รหัสผ่านต้องยาว 6 ตัวขึ้นไป", "auth/invalid-email": "อีเมลไม่ถูกต้อง" })[c] || "เกิดข้อผิดพลาด (" + c + ")";
+
+async function startFirebase() {
+  const V = "https://www.gstatic.com/firebasejs/10.12.2/";
+  const [{ initializeApp }, A, F] = await Promise.all(["firebase-app.js", "firebase-auth.js", "firebase-firestore.js"].map(f => import(V + f)));
+  const app = initializeApp(cfg), auth = A.getAuth(app), db = F.getFirestore(app);
+  const denied = e => note("เชื่อมต่อไม่ได้ หรือบัญชีนี้ยังไม่ได้รับอนุญาต (" + (e.code || e.message) + ")");
+  const opt = { serverTimestamps: "estimate" };
+  let unsub = [];
+  $("#login").onsubmit = async e => {
+    e.preventDefault(); $("#lerr").textContent = "";
+    const em = $("#em").value.trim(), pw = $("#pw").value;
+    try {
+      if (e.submitter?.id === "signup") {
+        const c = await A.createUserWithEmailAndPassword(auth, em, pw);
+        await F.setDoc(F.doc(db, "users", c.user.uid), { name: $("#nm").value.trim() || "เรา", emoji: $("#emo").value.trim() || "💗" }, { merge: true });
+      } else await A.signInWithEmailAndPassword(auth, em, pw);
+    } catch (err) { $("#lerr").textContent = thErr(err.code); }
+  };
+  A.onAuthStateChanged(auth, u => {
+    unsub.forEach(f => f()); unsub = [];
+    if (!u) { S.me = null; api = null; show("login"); return; }
+    S.me = u.uid; show("app");
+    const mine = F.doc(db, "users", u.uid);
+    api = {
+      saveMe: d => F.setDoc(mine, { ...d, at: F.serverTimestamp() }, { merge: true }).catch(denied),
+      rename: d => F.setDoc(mine, d, { merge: true }).catch(denied),
+      send: (t, kind) => F.addDoc(F.collection(db, "messages"), { uid: u.uid, text: t, at: F.serverTimestamp(), ...(kind ? { kind } : {}) }).catch(denied)
+    };
+    unsub.push(F.onSnapshot(F.collection(db, "users"), s => { S.users = {}; s.forEach(d => S.users[d.id] = d.data(opt)); render(); }, denied));
+    unsub.push(F.onSnapshot(F.query(F.collection(db, "messages"), F.orderBy("at"), F.limitToLast(100)),
+      s => { S.msgs = s.docs.map(d => d.data(opt)); renderMsgs(); }, denied));
+    locate();
+  });
+}
+
+function startDemo() {
+  const n = Date.now();
+  S.me = "a";
+  S.users = { a: { name: "เรา", emoji: "🐰", lat: 13.7563, lng: 100.5018, city: "กรุงเทพมหานคร", at: n - 12e4 },
+              b: { name: "เธอ", emoji: "🐻", lat: 39.0842, lng: 117.201, city: "เทียนจิน", at: n - 15e5 } };
+  S.wx = { a: { t: 31, code: 1, off: 25200 }, b: { t: 2, code: 3, off: 28800 } };
+  S.msgs = [{ uid: "b", kind: "move", text: "📍 Now in เทียนจิน", at: n - 17e5 }, { uid: "b", text: "ถึงโรงแรมแล้วน้า หนาวมาก 🥶", at: n - 16e5 }, { uid: "a", text: "ห่มผ้าหนาๆ นะ 💗", at: n - 15e5 }, { uid: "b", text: "💗", at: n - 14e5 }];
+  api = { saveMe() {}, send(t) { S.msgs.push({ uid: "a", text: t, at: Date.now() }); renderMsgs(); }, rename(d) { Object.assign(S.users.a, d); render(); } };
+  show("app"); note("โหมดตัวอย่าง: ยังไม่ได้ใส่ค่า Firebase ข้อมูลในหน้านี้เป็นของปลอม");
+  render(); renderMsgs();
+}
+
+DEMO ? startDemo() : startFirebase().catch(e => { show("app"); note("โหลดไม่สำเร็จ ลองต่อเน็ตแล้วเปิดใหม่ (" + e.message + ")"); });
+</script>
+</body>
+</html>
