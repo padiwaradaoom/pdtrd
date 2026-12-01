@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="ใกล้กัน">
+<meta name="apple-mobile-web-app-title" content="PDTRD">
 <meta name="theme-color" content="#f4f4f5">
-<title>ใกล้กัน 💞</title>
+<title>PDTRD</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>
 *{box-sizing:border-box}
@@ -38,9 +38,8 @@ button{border:0;border-radius:20px;background:#1f1f22;color:#fff;font-size:15px;
 #note{background:#ececee;font-size:12px;padding:6px 12px;text-align:center}
 #login{max-width:340px;margin:18vh auto 0;padding:0 20px;display:flex;flex-direction:column;gap:10px;text-align:center}
 #login input{border:1px solid #dcdce0;border-radius:12px;padding:11px;font-size:16px}
-#login details{display:flex;flex-direction:column;gap:8px}
+#login .su{display:flex;flex-direction:column;gap:8px;margin-top:8px}
 #login summary{color:#8a8a90;font-size:13px;cursor:pointer}
-#login details[open]{display:flex}
 #lerr{color:#d33;font-size:13px;min-height:1em}
 [hidden]{display:none!important}
 </style>
@@ -48,15 +47,15 @@ button{border:0;border-radius:20px;background:#1f1f22;color:#fff;font-size:15px;
 <body>
 <p id="boot" style="text-align:center;margin-top:40vh;color:#8a8a90">กำลังโหลด…</p>
 <form id="login" hidden>
-  <h1>ใกล้กัน 💞</h1>
+  <h1>PDTRD</h1>
   <input id="em" type="email" placeholder="อีเมล" autocomplete="username" required>
   <input id="pw" type="password" placeholder="รหัสผ่าน (6 ตัวขึ้นไป)" autocomplete="current-password" required>
   <button id="signin">เข้าสู่ระบบ</button>
-  <details><summary>ใช้ครั้งแรก? สมัครที่นี่</summary>
+  <details><summary>ใช้ครั้งแรก? สมัครที่นี่</summary><div class="su">
     <input id="nm" placeholder="ชื่อเล่น" maxlength="20">
     <input id="emo" placeholder="อีโมจิประจำตัว เช่น 🐰">
     <button id="signup">สมัคร</button>
-  </details>
+  </div></details>
   <p id="lerr"></p>
 </form>
 
@@ -70,7 +69,7 @@ button{border:0;border-radius:20px;background:#1f1f22;color:#fff;font-size:15px;
   <div id="map"></div>
   <section id="chat">
     <div id="msgs"></div>
-    <form id="send"><button type="button" id="heart">💗</button><input id="txt" placeholder="พิมพ์ข้อความ..." maxlength="300" autocomplete="off"><button>ส่ง</button></form>
+    <form id="send"><button type="button" id="heart">👋</button><input id="txt" placeholder="พิมพ์ข้อความ..." maxlength="300" autocomplete="off"><button>ส่ง</button></form>
   </section>
 </div>
 
@@ -122,7 +121,7 @@ function card(box, u, uid, isMe) {
   if (w.off != null) { const d = new Date(Date.now() + w.off * 1000); t += pad(d.getUTCHours()) + ":" + pad(d.getUTCMinutes()); }
   else t += isMe ? hm(new Date()) : "–";
   if (w.t != null) t += "  " + wxIcon(w.code) + " " + w.t + "°C";
-  box.append(el("div", "who", (u.emoji || "💗") + " " + (u.name || "?")), el("div", "", "📍 " + (u.city || "–")),
+  box.append(el("div", "who", (u.emoji || "🙂") + " " + (u.name || "?")), el("div", "", "📍 " + (u.city || "–")),
     el("div", "", t), el("div", "muted", ago(u.at) + (isMe ? " · แตะเพื่อแก้ชื่อ" : "")));
 }
 
@@ -138,7 +137,7 @@ function drawMap(list) {
   const pts = [];
   for (const [uid, u] of list) {
     if (u.lat == null) continue;
-    const ll = [u.lat, u.lng], icon = L.divIcon({ html: el("div", "pin", u.emoji || "💗"), className: "", iconSize: [34, 34] });
+    const ll = [u.lat, u.lng], icon = L.divIcon({ html: el("div", "pin", u.emoji || "🙂"), className: "", iconSize: [34, 34] });
     pts.push(ll);
     marks[uid] ? marks[uid].setLatLng(ll).setIcon(icon) : (marks[uid] = L.marker(ll, { icon }).addTo(map));
   }
@@ -194,12 +193,12 @@ function locate() {
 }
 
 $("#send").onsubmit = e => { e.preventDefault(); const t = $("#txt").value.trim(); if (!t || !api) return; api.send(t); $("#txt").value = ""; };
-$("#heart").onclick = () => api && api.send("💗");
+$("#heart").onclick = () => api && api.send("👋");
 $("#me").onclick = () => {
   if (!api) return;
   const u = S.users[S.me] || {}, n = prompt("ชื่อเล่น", u.name || ""); if (n == null) return;
-  const e = prompt("อีโมจิประจำตัว", u.emoji || "💗");
-  api.rename({ name: n.trim().slice(0, 20) || u.name || "เรา", emoji: [...(e || "💗").trim()].slice(0, 2).join("") || "💗" });
+  const e = prompt("อีโมจิประจำตัว", u.emoji || "🙂");
+  api.rename({ name: n.trim().slice(0, 20) || u.name || "เรา", emoji: [...(e || "🙂").trim()].slice(0, 2).join("") || "🙂" });
 };
 document.addEventListener("visibilitychange", () => { if (!document.hidden) { locate(); render(); } });
 setInterval(render, 30000);
@@ -207,7 +206,7 @@ setInterval(() => { if (!document.hidden) locate(); }, 120000);
 
 const thErr = c => ({ "auth/invalid-credential": "อีเมลหรือรหัสผ่านไม่ถูก", "auth/wrong-password": "อีเมลหรือรหัสผ่านไม่ถูก",
   "auth/user-not-found": "ยังไม่มีบัญชีนี้ กดสมัครก่อนนะ", "auth/email-already-in-use": "อีเมลนี้สมัครแล้ว กดเข้าสู่ระบบแทน",
-  "auth/weak-password": "รหัสผ่านต้องยาว 6 ตัวขึ้นไป", "auth/invalid-email": "อีเมลไม่ถูกต้อง" })[c] || "เกิดข้อผิดพลาด (" + c + ")";
+  "auth/weak-password": "รหัสผ่านต้องยาว 6 ตัวขึ้นไป", "auth/invalid-email": "อีเมลไม่ถูกต้อง", "auth/operation-not-allowed": "ยังไม่ได้เปิด Email/Password ใน Firebase Authentication" })[c] || "เกิดข้อผิดพลาด (" + c + ")";
 
 async function startFirebase() {
   const V = "https://www.gstatic.com/firebasejs/10.12.2/";
@@ -222,7 +221,7 @@ async function startFirebase() {
     try {
       if (e.submitter?.id === "signup") {
         const c = await A.createUserWithEmailAndPassword(auth, em, pw);
-        await F.setDoc(F.doc(db, "users", c.user.uid), { name: $("#nm").value.trim() || "เรา", emoji: $("#emo").value.trim() || "💗" }, { merge: true });
+        await F.setDoc(F.doc(db, "users", c.user.uid), { name: $("#nm").value.trim() || "เรา", emoji: $("#emo").value.trim() || "🙂" }, { merge: true });
       } else await A.signInWithEmailAndPassword(auth, em, pw);
     } catch (err) { $("#lerr").textContent = thErr(err.code); }
   };
@@ -249,7 +248,7 @@ function startDemo() {
   S.users = { a: { name: "เรา", emoji: "🐰", lat: 13.7563, lng: 100.5018, city: "กรุงเทพมหานคร", at: n - 12e4 },
               b: { name: "เธอ", emoji: "🐻", lat: 39.0842, lng: 117.201, city: "เทียนจิน", at: n - 15e5 } };
   S.wx = { a: { t: 31, code: 1, off: 25200 }, b: { t: 2, code: 3, off: 28800 } };
-  S.msgs = [{ uid: "b", kind: "move", text: "📍 Now in เทียนจิน", at: n - 17e5 }, { uid: "b", text: "ถึงโรงแรมแล้วน้า หนาวมาก 🥶", at: n - 16e5 }, { uid: "a", text: "ห่มผ้าหนาๆ นะ 💗", at: n - 15e5 }, { uid: "b", text: "💗", at: n - 14e5 }];
+  S.msgs = [{ uid: "b", kind: "move", text: "📍 Now in เทียนจิน", at: n - 17e5 }, { uid: "b", text: "ถึงโรงแรมแล้วน้า หนาวมาก 🥶", at: n - 16e5 }, { uid: "a", text: "ห่มผ้าหนาๆ นะ", at: n - 15e5 }, { uid: "b", text: "👋", at: n - 14e5 }];
   api = { saveMe() {}, send(t) { S.msgs.push({ uid: "a", text: t, at: Date.now() }); renderMsgs(); }, rename(d) { Object.assign(S.users.a, d); render(); } };
   show("app"); note("โหมดตัวอย่าง: ยังไม่ได้ใส่ค่า Firebase ข้อมูลในหน้านี้เป็นของปลอม");
   render(); renderMsgs();
